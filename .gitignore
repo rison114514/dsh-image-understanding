@@ -1,0 +1,8 @@
+# 真实百炼密钥，绝不入库
+config.json
+
+# 依赖 / 构建产物
+node_modules/
+dist/
+*.log
+.DS_Store

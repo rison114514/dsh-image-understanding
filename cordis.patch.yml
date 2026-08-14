@@ -1,0 +1,5 @@
+# 加载 image-understanding 原生 TS tool 插件
+# 用法: pnpm dsh web --patch /Users/rison/.dsh/plugins/image-understanding/cordis.patch.yml
+- insert:
+    - id: image-understanding-tool
+      name: '/Users/rison/.dsh/plugins/image-understanding/plugin.ts'
