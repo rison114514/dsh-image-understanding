@@ -20,11 +20,11 @@ const DEFAULTS = {
 
 // 配置 schema：api_key 标记为 secret，Web UI 会渲染成只写输入框，且永不在响应里回传明文
 const ConfigSchema = z.object({
-  api_key: z.string().role('secret').default(''),
-  model: z.string().default('qwen3-vl-flash'),
-  base_url: z.string().default('https://dashscope.aliyuncs.com/compatible-mode/v1'),
-  timeout: z.number().step(1).min(1).max(300).default(20),
-})
+  api_key: z.string().role('secret').default('').description('阿里云百炼 API Key（sk-...）'),
+  model: z.string().default('qwen3-vl-flash').description('视觉模型 ID'),
+  base_url: z.string().default('https://dashscope.aliyuncs.com/compatible-mode/v1').description('OpenAI 兼容接口地址'),
+  timeout: z.number().step(1).min(1).max(300).default(20).description('单次调用超时（秒）'),
+}).meta({ title: '视觉后端配置' })
 
 const NS = settingsNamespace('image-understanding')
 
@@ -170,6 +170,22 @@ module.exports = {
       onChange: () => {},
     })
     console.log('[image-understanding] settings section registered: image-understanding')
+
+    // 关键：DSH Web「插件配置」tab 只渲染 exposedNamespaces() 白名单
+    // （模型供应商 + 硬编码核心命名空间）。第三方 bundle 默认不在白名单内，
+    // 必须把自己登记为一个“可配置 provider”才能让 settings.describe 暴露该命名空间，
+    // 从而在前端显示卡片且可写。这不会污染模型选择器（listProviders 是独立的 adapters map）。
+    try {
+      ctx.llm.registerConfigurableProviders([{
+        provider: 'image-understanding',
+        displayName: '视觉后端 (qwen-vl)',
+        settingsNs: 'image-understanding',
+        settingsPath: [],
+      }])
+      console.log('[image-understanding] exposed to Web UI settings (configurable provider registered)')
+    } catch (e) {
+      console.warn('[image-understanding] failed to expose settings namespace:', e && e.message ? e.message : e)
+    }
 
     const { defineTool } = await import('@deepseek-ai/dsh-tools')
 
