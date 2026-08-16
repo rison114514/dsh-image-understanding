@@ -2,7 +2,7 @@
   "name": "dsh-image-understanding",
   "version": "1.0.0",
   "description": "DeepSeek Harness 原生插件：让纯文本模型（如 DeepSeek）经 agent/pre-step 劫持 + resolveModelInfo 包装自动识别上传图片（qwen-vl），使纯文本对话也能“看见”图片。",
-  "main": "plugin.ts",
+  "main": "plugin.js",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -18,7 +18,7 @@
     "agent-plugin"
   ],
   "files": [
-    "plugin.ts",
+    "plugin.js",
     "cordis.patch.yml",
     "config.example.json",
     "README.md"
