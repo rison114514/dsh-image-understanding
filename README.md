@@ -27,20 +27,11 @@ deepseek-harness 对纯文本模型有**两道**图片拦截：
 ## 安装
 
 ```bash
-# 1. 克隆到 dsh 插件目录
-git clone https://github.com/rison114514/dsh-image-understanding ~/.dsh/plugins/image-understanding
-
-# 2. 配置 API Key（从模板复制，真实 config.json 已被 gitignore）
-cp ~/.dsh/plugins/image-understanding/config.example.json \
-   ~/.dsh/plugins/image-understanding/config.json
-# 编辑 config.json，把 api_key 换成你的百炼 Key（其余默认即可）
-
-# 3. 启动 web（带本插件 patch）
-cd <deepseek-harness 目录>
-pnpm dsh web --patch ~/.dsh/plugins/image-understanding/cordis.patch.yml
+# 一行安装（从 GitHub 以 DSH bundle 形式装入指定 profile）
+dsh plugin --profile web add github:rison114514/dsh-image-understanding
 ```
 
-> 若你克隆到了其他路径，请同步修改 `cordis.patch.yml` 中 `name` 字段的绝对路径，指向你机器上的 `plugin.ts`。
+装好后启动 web：`dsh web`（或 `pnpm dsh web`）。
 
 ## 使用
 
@@ -51,14 +42,18 @@ pnpm dsh web --patch ~/.dsh/plugins/image-understanding/cordis.patch.yml
 
 也可在对话中显式调用 `image_understanding` 工具，传入图片**本地绝对路径**（或 data URL）做按需识别。
 
-## 配置项（config.json）
+## 配置项（Web UI：设置 → 插件 → 插件配置 → image-understanding）
+
+启动后在网页端「设置」→「插件」→「插件配置」里找到 **image-understanding** 卡片，按需填写并保存（改动即时生效，无需重启）：
 
 | 字段 | 说明 | 默认 |
 |---|---|---|
-| `api_key` | 阿里云百炼 API Key（`sk-...`），必填 | — |
+| `api_key` | 阿里云百炼 API Key（`sk-...`），必填；页面以只写输入框呈现，明文不会回传 | — |
 | `model` | 视觉模型 ID | `qwen3-vl-flash` |
 | `base_url` | OpenAI 兼容接口地址 | `https://dashscope.aliyuncs.com/compatible-mode/v1` |
 | `timeout` | 单次调用超时（秒） | `20` |
+
+> 想直接改文件也行：对应 `$DSH_HOME/settings.yaml` 里的 `image-understanding:` 小节，字段同上。
 
 ## 与 deepseek-vision 的差别
 

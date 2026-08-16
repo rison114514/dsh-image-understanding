@@ -1,19 +1,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
-
-function loadConfig() {
-  try {
-    const raw = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf-8'))
-    return {
-      api_key: raw.api_key ?? '',
-      model: raw.model ?? 'qwen3-vl-flash',
-      base_url: raw.base_url ?? 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-      timeout: raw.timeout ?? 20,
-    }
-  } catch {
-    return { api_key: '', model: 'qwen3-vl-flash', base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', timeout: 20 }
-  }
-}
+const z = require('@deepseek-ai/schemastery')
+const { installSettingsSection, settingsNamespace } = require('@deepseek-ai/dsh-settings')
 
 const MIME = {
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
@@ -21,6 +9,31 @@ const MIME = {
 }
 const MAX_BYTES = 10 * 1024 * 1024
 const rand = () => Math.random().toString(36).slice(2, 8)
+
+// 视觉后端默认配置（用户在 Web UI 设置 → 插件 → 插件配置 → image-understanding 中覆盖）
+const DEFAULTS = {
+  api_key: '',
+  model: 'qwen3-vl-flash',
+  base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+  timeout: 20,
+}
+
+// 配置 schema：api_key 标记为 secret，Web UI 会渲染成只写输入框，且永不在响应里回传明文
+const ConfigSchema = z.object({
+  api_key: z.string().role('secret').default(''),
+  model: z.string().default('qwen3-vl-flash'),
+  base_url: z.string().default('https://dashscope.aliyuncs.com/compatible-mode/v1'),
+  timeout: z.number().step(1).min(1).max(300).default(20),
+})
+
+const NS = settingsNamespace('image-understanding')
+
+// 运行时配置读取点：由 installSettingsSection 的 setSource 持续刷新为最新已保存值
+let getConfig = () => DEFAULTS
+
+function loadConfig() {
+  return getConfig()
+}
 
 function toDataUrl(ref) {
   if (ref.startsWith('data:')) return ref
@@ -36,10 +49,10 @@ function toDataUrl(ref) {
 async function callVision(dataUrl, prompt, signal) {
   const cfg = loadConfig()
   if (!cfg.api_key) {
-    throw new Error('未配置百炼 API Key：请在插件目录 config.json 的 api_key 字段填入阿里云百炼 Key')
+    throw new Error('未配置视觉模型 API Key：请在 DSH Web「设置 → 插件 → 插件配置 → image-understanding」中填写阿里云百炼 API Key')
   }
   const body = {
-    model: cfg.model,
+    model: cfg.model || 'qwen3-vl-flash',
     messages: [
       {
         role: 'user',
@@ -52,9 +65,9 @@ async function callVision(dataUrl, prompt, signal) {
     max_tokens: 1024,
   }
   const ctrl = (typeof AbortSignal.any === 'function')
-    ? AbortSignal.any([signal, AbortSignal.timeout(cfg.timeout * 1000)].filter(Boolean))
+    ? AbortSignal.any([signal, AbortSignal.timeout((cfg.timeout || 20) * 1000)].filter(Boolean))
     : signal
-  const res = await fetch(`${cfg.base_url.replace(/\/$/, '')}/chat/completions`, {
+  const res = await fetch(`${(cfg.base_url || 'https://dashscope.aliyuncs.com/compatible-mode/v1').replace(/\/$/, '')}/chat/completions`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${cfg.api_key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -146,10 +159,17 @@ async function convertMessage(msg, attachments, signal) {
 
 module.exports = {
   name: 'image-understanding-tool',
-  inject: ['tools', 'llm', 'attachments'],
+  inject: ['tools', 'llm', 'attachments', 'settings'],
   async apply(ctx) {
     const patched = installResolvePatch(ctx)
     console.log(`[image-understanding] resolveModelInfo patch: ${patched ? 'OK' : 'SKIPPED'}`)
+
+    // 注册 Web UI 可编辑的配置项（设置 → 插件 → 插件配置 → image-understanding）
+    installSettingsSection(ctx, NS, ConfigSchema, { ...DEFAULTS }, {
+      setSource: (source) => { getConfig = source },
+      onChange: () => {},
+    })
+    console.log('[image-understanding] settings section registered: image-understanding')
 
     const { defineTool } = await import('@deepseek-ai/dsh-tools')
 
