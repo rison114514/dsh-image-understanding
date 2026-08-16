@@ -11,8 +11,9 @@ const MAX_BYTES = 10 * 1024 * 1024
 const rand = () => Math.random().toString(36).slice(2, 8)
 
 // 视觉后端默认配置（用户在 Web UI 设置 → 插件 → 插件配置 → image-understanding 中覆盖）
+// 注意：api_key 不给默认空串——空默认会被密钥视图判定为「已设置」(set:true)，
+// 与 web-search-deepseek 保持一致：secret 字段不写 default，未配置即 undefined。
 const DEFAULTS = {
-  api_key: '',
   model: 'qwen3-vl-flash',
   base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
   timeout: 20,
@@ -20,7 +21,7 @@ const DEFAULTS = {
 
 // 配置 schema：api_key 标记为 secret，Web UI 会渲染成只写输入框，且永不在响应里回传明文
 const ConfigSchema = z.object({
-  api_key: z.string().role('secret').default('').description('阿里云百炼 API Key（sk-...）'),
+  api_key: z.string().role('secret').description('阿里云百炼 API Key（sk-...）'),
   model: z.string().default('qwen3-vl-flash').description('视觉模型 ID'),
   base_url: z.string().default('https://dashscope.aliyuncs.com/compatible-mode/v1').description('OpenAI 兼容接口地址'),
   timeout: z.number().step(1).min(1).max(300).default(20).description('单次调用超时（秒）'),
