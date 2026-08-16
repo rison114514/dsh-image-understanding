@@ -24,7 +24,7 @@ const ConfigSchema = z.object({
   model: z.string().default('qwen3-vl-flash').description('视觉模型 ID'),
   base_url: z.string().default('https://dashscope.aliyuncs.com/compatible-mode/v1').description('OpenAI 兼容接口地址'),
   timeout: z.number().step(1).min(1).max(300).default(20).description('单次调用超时（秒）'),
-}).meta({ title: '视觉后端配置' })
+})
 
 const NS = settingsNamespace('image-understanding')
 
